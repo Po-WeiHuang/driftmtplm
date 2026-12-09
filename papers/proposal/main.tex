@@ -71,94 +71,67 @@
 \section{Objective}
 \label{sec:objective}
 
-Inference has overtaken training as the dominant workload for GPUs deployed in
-data centers. More efficient inference raises the throughput of each GPU and
-lowers the cost of serving, which lets on-premises deployments support more
-users on the same hardware.
-Inference acceleration methods including speculative decoding~\citep{li2024eagle},
-multi-token prediction (MTP)~\citep{samragh2025future,kirchenbauer2026mtp},
-and diffusion-augmented LLMs~\citep{sahoo2026uno}, leverages a cheap parallel pathway producing what the sequential model would have
-computed.
+Inference has overtaken training as the dominant workload for GPUs deployed in data centers. 
+More efficient inference raises the throughput of each GPU and lowers the cost of serving, which lets on-premises deployments support more users on the same hardware.
+Inference acceleration methods including speculative decoding~\citep{li2024eagle}, multi-token prediction (MTP)~\citep{samragh2025future,kirchenbauer2026mtp}, and diffusion-augmented LLMs~\citep{sahoo2026uno}, leverages a cheap parallel pathway producing what the sequential model would have computed.
 
-Training such a pathway for efficient inference concerns the problem of representation aligment between the drafter and the main model.
-Prior works \citep{li2024eagle,sahoo2026uno} regress hidden features with point-wise lossses such as Smooth-$\ell_1$ or $\ell_2$.
+Training such a pathway for efficient inference concerns the problem of representation aligment between the student and the teacher model.
+Prior works \citep{li2024eagle,samragh2025future} regress hidden features with point-wise lossses such as Smooth-$\ell_1$ or $\ell_2$.
 While these losses are simple and effective, they are limited by regressing the features to mean as hidden states could decode to the same correct
 token at shorter horizons but diverge at longer horizons. That is, the further ahead the prediction, the more dissimilar the targets being averaged, and the further the average lies from any state the teacher actually produces.
 
-Our goal is to introduce a population-level representation alignment method to relax the aforementioned problem. We hypothesize that by introducing an attraction-repulsion field to align the student and teacher latent-state distributions, we can improve the accuracy--efficiency trade-off in inference acceleration methods and as a result, improve the throughout and efficiency of models in real world deployment.
-
-
-% This research investigates latent representation alignment in
-% policy distillation, aiming to improve multi-token generation
-% beyond supervision based solely on token-level predictions.
-% While conventional knowledge distillation primarily constrains
-% output distributions, the geometry of intermediate latent
-% representations remains underdetermined.
-
-
-% Our goal is to establish how latent geometric alignment
-% can improve the accuracy--efficiency trade-off in
-% multi-token prediction. To this end, we develop a
-% geometry-aware drifting regularizer that aligns student
-% and teacher latent-state distributions, and compare it
-% with conventional token-level supervision and paired
-% feature regression. We will like to demonstrate that population-level drifting offers advantages over pointwise regression and token-level alignment in terms of better thoughput and latency while maintaining or improving reasoning accuracy. 
-
-
-
+Our goal is to introduce a population-level representation alignment method to relax the aforementioned problem. 
+We hypothesize that aligning the student and teacher model latent-state distributions with an attraction--repulsion field makes the learned representation mode-seeking rather than mean-seeking \citep{Cheng1995MeanSM}.
+As a result, the student's predictions stay faithful to the teacher model at longer horizons, improving the accuracy--efficiency trade-off of inference acceleration methods.
 
 \section{Novelty}
 \label{sec:novelty}
 
-Our contributions are twofold: introducing drifting
-regularization~\citep{deng2026drifting} as a latent-space
-supervision objective for multi-token prediction (MTP)
-self-distillation, and systematically investigating how
-its attraction--repulsion components, sampling strategies,
-and hyperparameters influence representation alignment
-and generation performance.
+Our contributions are twofold: introducing a drifting regularization~\citep{deng2026drifting} as a latent-space supervision objective for matching student and teacher representations in language modelling and systematically investigating how its attraction--repulsion components, sampling strategies, and hyperparameters influence representation alignment and generation performance.
 
-First, we adapt drifting to language-model hidden
-representations, where teacher states serve as positive
-samples and other student states form the negative
-population. The resulting attraction--repulsion field
-encourages population-level alignment without enforcing
-exact pointwise correspondence, providing an alternative
-to conventional paired feature regression
-(Section~\ref{sec:methods}).
+First, we adapt drifting to language-model hidden representations, where teacher states serve as positive samples and other student states form the negative population. 
+The resulting attraction--repulsion field encourages population-level alignment without enforcing exact pointwise correspondence, providing an alternative to conventional paired feature regression (Section~\ref{sec:methods}).
 
-Second, we decompose the drifting formulation into three
-components to examine their respective contributions
-and identify suitable sampling strategies
-(Section~\ref{sec:self-negative}). We further investigate
-how these design choices affect the alignment of
-teacher and student feature distributions and their
-relationship to multi-token rollout performance.
+Second, we decompose the drifting formulation into three components to examine their respective contributions and identify suitable sampling strategies (Section~\ref{sec:self-negative}). We further investigate how these design choices affect the alignment of teacher and student feature distributions and their relationship to multi-token rollout performance.
 
 \section{Impact}
 \label{sec:impact}
 
-We hypothesize that improved latent representation alignment
-can enhance multi-token prediction beyond the gains achievable
-through token-level self-distillation alone. In particular,
-preserving the teacher's representation geometry may help
-the student maintain coherent and distinguishable predictive
-states across longer prediction horizons, potentially improving
-generation quality without sacrificing parallelism.
 
-The proposed approach could enable the model to produce
-more reliable tokens per forward pass, thereby reducing
-generation latency and increasing token throughput under
-standalone MTP inference. Since drifting regularization is
-applied only during training, it introduces no additional
-inference module or verification stage.
+We expect that improved latent representation aligment between the student and teacher will enhanced token generation thoughput in multi-token prediction or in diffusion-augmented LLM generation.
+In particular, we anticipate that our proposed drifting regularization may help the student maintain coherent and distinguishable predictivestates across longer prediction horizons.
+Such improvements could enable the model to produce more reliable tokens per forward pass, thereby reducing generation latency and increasing token throughput.
 
-More broadly, this study aims to clarify the relationship
-between representation geometry, token-level prediction
-quality, and the accuracy--acceleration trade-off in
-self-distilled language models. Such findings could inform
-the design of representation-level supervision for other
-parallel generation and model distillation frameworks.
+
+Broadly speaking, more efficient language generation could help MediaTek serve more users on its existing GPU infrastructure and deliver faster responses on mobile devices. 
+In an on-premises deployment, higher throughput would allow the same GPU cluster to handle more concurrent requests, potentially reducing wait times at peak demand and lowering the cost per response. 
+On a mobile device, generating several tokens from a single request in parallel could make better use of the accelerator, shorten the user's wait, and reduce the energy needed to complete a response.
+
+% For data-center inference, such as MediaTek's on-premises deployment, this could scale the number of users supported on the same GPU cluster, thereby lowering the cost of serving and improving user experience.
+% For on-device infernece, this could improve the hardware utilization in mobile devices by allowing the model to produce more tokens per forward pass during the single-user workloads, thereby preserving the responsiveness of the device.
+
+
+% We hypothesize that improved latent representation alignment
+% can enhance multi-token prediction beyond the gains achievable
+% through token-level self-distillation alone. In particular,
+% preserving the teacher's representation geometry may help
+% the student maintain coherent and distinguishable predictive
+% states across longer prediction horizons, potentially improving
+% generation quality without sacrificing parallelism.
+
+% The proposed approach could enable the model to produce
+% more reliable tokens per forward pass, thereby reducing
+% generation latency and increasing token throughput under
+% standalone MTP inference. Since drifting regularization is
+% applied only during training, it introduces no additional
+% inference module or verification stage.
+
+% More broadly, this study aims to clarify the relationship
+% between representation geometry, token-level prediction
+% quality, and the accuracy--acceleration trade-off in
+% self-distilled language models. Such findings could inform
+% the design of representation-level supervision for other
+% parallel generation and model distillation frameworks.
 
 \section{Methods}
 \label{sec:methods}
