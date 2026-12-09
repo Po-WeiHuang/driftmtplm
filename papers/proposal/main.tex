@@ -71,21 +71,38 @@
 \section{Objective}
 \label{sec:objective}
 
-This research investigates latent representation alignment in
-policy distillation, aiming to improve multi-token generation
-beyond supervision based solely on token-level predictions.
-While conventional knowledge distillation primarily constrains
-output distributions, the geometry of intermediate latent
-representations remains underdetermined.
+Inference has overtaken training as the dominant workload for GPUs deployed in
+data centers. More efficient inference raises the throughput of each GPU and
+lowers the cost of serving, which lets on-premises deployments support more
+users on the same hardware.
+Inference acceleration methods including speculative decoding~\citep{li2024eagle},
+multi-token prediction (MTP)~\citep{samragh2025future,kirchenbauer2026mtp},
+and diffusion-augmented LLMs~\citep{sahoo2026uno}, leverages a cheap parallel pathway producing what the sequential model would have
+computed.
+
+Training such a pathway for efficient inference concerns the problem of representation aligment between the drafter and the main model.
+Prior works \citep{li2024eagle,sahoo2026uno} regress hidden features with point-wise lossses such as Smooth-$\ell_1$ or $\ell_2$.
+While these losses are simple and effective, they are limited by regressing the features to mean as hidden states could decode to the same correct
+token at shorter horizons but diverge at longer horizons. That is, the further ahead the prediction, the more dissimilar the targets being averaged, and the further the average lies from any state the teacher actually produces.
+
+Our goal is to introduce a population-level representation alignment method to relax the aforementioned problem. We hypothesize that by introducing an attraction-repulsion field to align the student and teacher latent-state distributions, we can improve the accuracy--efficiency trade-off in inference acceleration methods and as a result, improve the throughout and efficiency of models in real world deployment.
 
 
-Our goal is to establish how latent geometric alignment
-can improve the accuracy--efficiency trade-off in
-multi-token prediction. To this end, we develop a
-geometry-aware drifting regularizer that aligns student
-and teacher latent-state distributions, and compare it
-with conventional token-level supervision and paired
-feature regression. We will like to demonstrate that population-level drifting offers advantages over pointwise regression and token-level alignment in terms of better thoughput and latency while maintaining or improving reasoning accuracy. 
+% This research investigates latent representation alignment in
+% policy distillation, aiming to improve multi-token generation
+% beyond supervision based solely on token-level predictions.
+% While conventional knowledge distillation primarily constrains
+% output distributions, the geometry of intermediate latent
+% representations remains underdetermined.
+
+
+% Our goal is to establish how latent geometric alignment
+% can improve the accuracy--efficiency trade-off in
+% multi-token prediction. To this end, we develop a
+% geometry-aware drifting regularizer that aligns student
+% and teacher latent-state distributions, and compare it
+% with conventional token-level supervision and paired
+% feature regression. We will like to demonstrate that population-level drifting offers advantages over pointwise regression and token-level alignment in terms of better thoughput and latency while maintaining or improving reasoning accuracy. 
 
 
 
