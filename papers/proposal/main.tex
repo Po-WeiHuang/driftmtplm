@@ -24,6 +24,7 @@
 \usepackage{float}
 \usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{pgfgantt}
 
 \newcommand{\myred}[1]{{\color{red}#1}}
 
@@ -34,7 +35,14 @@
 \definecolor{combined}{RGB}{255,161,125}
 
 % \title{Drift-Regularized Multi-Token Prediction via On-Policy Self-Distillation}
-\title{Closing the Representation Gap in Parallel Language Generation}
+% \title{Closing the Representation Gap in Parallel Language Generation}
+% \title{Representation Learning with Attraction–Repulsion Fields for Fast Language Generation}
+% \title{Pulled Toward the Modes:\\
+% Representation Alignment with Attraction--Repulsion Fields for Fast Language Generation}
+% \title{Representation Alignment with Attraction--Repulsion Fields for Efficient Language Generation}
+% \title{Fields as Targets: Drifting Models for Representation Alignment in Language Model Acceleration}
+% \title{Drifting Distillation: Mode-Seeking Representation Alignment for Efficient Language Generation}
+\title{Drifting Distillation: Distribution Matched Representation for Efficient Language Generation}
 
 % Author details and affiliation text copied from the supplied manuscript.
 % They are hidden in the default anonymous submission mode.
@@ -82,8 +90,11 @@ While these losses are simple and effective, they are limited by regressing the 
 token at shorter horizons but diverge at longer horizons. That is, the further ahead the prediction, the more dissimilar the targets being averaged, and the further the average lies from any state the teacher actually produces.
 
 Our goal is to introduce a population-level representation alignment method to relax the aforementioned problem. 
-We hypothesize that aligning the student and teacher model latent-state distributions with an attraction--repulsion field makes the learned representation mode-seeking rather than mean-seeking \citep{Cheng1995MeanSM}.
-As a result, the student's predictions stay faithful to the teacher model at longer horizons, improving the accuracy--efficiency trade-off of inference acceleration methods.
+% We hypothesize that aligning the student and teacher model latent-state distributions with an attraction--repulsion field makes the learned representation mode-seeking rather than mean-seeking \citep{Cheng1995MeanSM}.
+We hypothesize that aligning the student and teacher latent-state distributions with an attraction--repulsion field avoids this averaging.
+The attraction term is a mean-shift update that moves each student state toward a nearby mode of the teacher distribution rather than toward the mean of its targets~\citep{Cheng1995MeanSM}, while the repulsion term keeps the
+student population from collapsing onto a single mode.
+As a result, the student's predictions stay more faithful to the teacher model at longer horizons, improving the accuracy--efficiency trade-off of inference acceleration methods.
 
 \section{Novelty}
 \label{sec:novelty}
@@ -544,18 +555,65 @@ the additional training cost.ference gain.
 \paragraph{Results on one maths benchmark may not transfer.}
 The current evidence comes from MetaMathQA-trained models evaluated on GSM8K. It does not establish benefits for other reasoning tasks or open-ended generation. Larger-model evaluation will therefore include held-out tasks beyond GSM8K, with benchmark overlap checked and model-selection data kept separate from final tests.
 
+% \section{Timeline \& Resource Requirements}
+% \label{sec:timeline-resources}
+% The baseline reproduction is complete, and the current work is moving from 1B pilot diagnostics to controlled hyperparameter selection and larger-model validation. The remaining phases depend on compute availability.
+% \begin{enumerate}
+%  \item \textbf{Completed:} reproduce on-policy MTP, establish the frozen-teacher reference, and validate free-rollout evaluation.
+%  \item \textbf{Ongoing:} compare drifting, SmoothL1, and combined losses at 1B; examine feature geometry and the effects of kernel bandwidth and training horizon.
+%  \item \textbf{Next:} use an 8B model to select hyperparameters under matched training budgets, with repeated evaluations and additional reasoning benchmarks.
+%  \item \textbf{Final study:} transfer the selected settings to a 32B mixture-of-experts (MoE) model and measure accuracy, effective $k$, throughput, and latency.
+% \end{enumerate}
+
+% \paragraph{Computing resource request.}
+% For 2 billion training tokens and a frozen teacher, we estimate approximately 10 hours of idealized compute for an 8B dense model using four NVIDIA B200 GPUs at 40\% model FLOPs utilization. We request access to four B200 GPUs for approximately two days per 8B configuration to allow for MTP-specific overhead, evaluation, and profiling. Multiple configurations and seeds would require additional allocations. The final 32B MoE run will be budgeted after profiling its active-parameter compute and full-model memory requirements. Access to GPUs, storage, and large-model training support from the University of Oxford Department of Computer Science and the MediaTek Computing Research Centre would help complete the proposed comparisons.
+
 \section{Timeline \& Resource Requirements}
 \label{sec:timeline-resources}
-The baseline reproduction is complete, and the current work is moving from 1B pilot diagnostics to controlled hyperparameter selection and larger-model validation. The remaining phases depend on compute availability.
-\begin{enumerate}
- \item \textbf{Completed:} reproduce on-policy MTP, establish the frozen-teacher reference, and validate free-rollout evaluation.
- \item \textbf{Ongoing:} compare drifting, SmoothL1, and combined losses at 1B; examine feature geometry and the effects of kernel bandwidth and training horizon.
- \item \textbf{Next:} use an 8B model to select hyperparameters under matched training budgets, with repeated evaluations and additional reasoning benchmarks.
- \item \textbf{Final study:} transfer the selected settings to a 32B mixture-of-experts (MoE) model and measure accuracy, effective $k$, throughput, and latency.
-\end{enumerate}
+
+We project the research to take approximately three months, with 1 full time intern researcher, 1 part-time senior researcher, and an additional external advisor. The first month will be deoveted to estalish evaluation pipeline on diffusion-augmented LLMs and on larger models. Concurrently we anticipate that a toy example study will be conducted to demonstrate the mean-shifting behaviour of drifiting. The second month will be devoted to hyperparemeter selection on 1B/8B models, and the third month will be devoted to scaling to 32B MoE and writing the paper.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{ganttchart}[
+      hgrid,
+      vgrid={*3{dotted},*1{solid}},
+      x unit=0.9cm,
+      y unit title=0.55cm,
+      y unit chart=0.55cm,
+      title height=1,
+      bar height=0.55,
+      group height=0.3,
+      bar/.append style={fill=blue!35, draw=blue!60!black},
+      group/.append style={fill=black!70},
+      milestone/.append style={fill=red!70, draw=red!50!black},
+      bar label font=\small,
+      group label font=\small\bfseries,
+      milestone label font=\small\itshape,
+    ]{1}{12}
+    \gantttitle{Month 1}{4}
+    \gantttitle{Month 2}{4}
+    \gantttitle{Month 3}{4} \\
+    \ganttgroup{Evaluation pipelines and toy study}{1}{4} \\
+    \ganttbar{Diffusion-augmented LLM pipeline}{1}{4} \\
+    \ganttbar{Model evaluation pipeline}{1}{4} \\
+    \ganttbar{Toy example study}{1}{4} \\
+    \ganttgroup{Hyperparameter selection}{5}{8} \\
+    \ganttbar{1B / 8B hyperparameter selection}{5}{8} \\
+    \ganttgroup{Scaling and writing}{9}{12} \\
+    \ganttbar{Scaling to 32B MoE}{9}{12} \\
+    \ganttbar{Paper drafting, writing, and revision by external advisor}{5}{12} \\
+    \ganttmilestone{Paper submission, code \& model release}{12}
+  \end{ganttchart}}
+  \caption{Planned three-month schedule in weekly slots.}
+  \label{fig:gantt}
+\end{figure}
 
 \paragraph{Computing resource request.}
-For 2 billion training tokens and a frozen teacher, we estimate approximately 10 hours of idealized compute for an 8B dense model using four NVIDIA B200 GPUs at 40\% model FLOPs utilization. We request access to four B200 GPUs for approximately two days per 8B configuration to allow for MTP-specific overhead, evaluation, and profiling. Multiple configurations and seeds would require additional allocations. The final 32B MoE run will be budgeted after profiling its active-parameter compute and full-model memory requirements. Access to GPUs, storage, and large-model training support from the University of Oxford Department of Computer Science and the MediaTek Computing Research Centre would help complete the proposed comparisons.
+We request access to 2 nodes of NVIDIA B200 GPUs for our largest 32B MoE experiments for a duration of 2 weeks. The 8B experiments can be run on shared B200 nodes during the hyperparemeter selection phase. Training pipeline profiling, inference and evaluation of the trained models can be run on single B200 cards or A6000 nodes. 
+
+
 
 \bibliographystyle{plainnat}
 \bibliography{references}
